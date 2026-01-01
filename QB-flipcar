@@ -1,0 +1,68 @@
+
+-- Flip Vehicle Logic
+local function FlipVehicle(vehicle)
+    if isFlipping then return end
+
+    local ped = PlayerPedId()
+
+    if IsPedInAnyVehicle(ped, false) then
+        QBCore.Functions.Notify(Config.Lang['in_vehicle'], 'error')
+        return
+    end
+
+    if not DoesEntityExist(vehicle) then return end
+
+    if not IsVehicleOverturned(vehicle) then
+        QBCore.Functions.Notify(Config.Lang['allset'], 'info')
+        return
+    
+       CreateThread(function() exports.ox_target:addGlobalVehicle({ { name = 'flip_vehicle', icon = 'fa-solid fa-car', label = 'Flip Vehicle', distance = 2.5, onSelect = function(data) FlipVehicle(data.entity) end } }) end) 
+
+    isFlipping = true
+
+    CreateThread(function() exports.ox_target:addGlobalVehicle({ { name = 'flip_vehicle', icon = 'fa-solid fa-car', label = 'Flip Vehicle', distance = 2.5, onSelect = function(data) FlipVehicle(data.entity) end } }) end)
+    exports['qb-progressbar']:Progress({
+        name = "flip_vehicle",
+        duration = Config.TimetoFlip * 5000,
+        label = "Flipping Vehicle...",
+        useWhileDead = false,
+        canCancel = true,
+        controlDisables = {
+            disableMovement = true,
+            disableCarMovement = true,
+            disableMouse = false,
+            disableCombat = true,
+        },
+        animation = {
+            animDict = "missfinale_c2ig_11",
+            anim = "pushcar_offcliff_m",
+            flags = 49,
+        },
+    }, function(cancelled)
+        ClearPedTasks(ped)
+
+        if not cancelled then
+            local coords = GetEntityCoords(vehicle)
+            SetEntityCoords(vehicle, coords.x, coords.y, coords.z + 0.5)
+            SetEntityRotation(vehicle, 0.0, 0.0, GetEntityHeading(vehicle), 2, true)
+            SetVehicleOnGroundProperly(vehicle)
+
+            QBCore.Functions.Notify(Config.Lang['flipped'], 'success')
+        end
+
+        isFlipping = false
+    end)    
+
+ CreateThread(function()
+    exports.ox_target:addGlobalVehicle({
+        {
+            name = 'flip_vehicle',
+            icon = 'fa-solid fa-car',
+            label = 'Flip Vehicle',
+            distance = 2.5,
+            onSelect = function(data)
+                FlipVehicle(data.entity)
+            end
+        }
+    })
+end)
